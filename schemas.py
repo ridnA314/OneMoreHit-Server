@@ -65,6 +65,7 @@ class SkillType(IntEnum):
     GlitchBundle = 12
     HolyBundle = 13
     FarmingTime = 14
+    SweepAttack = 15
 
 
 # "None"은 파이썬 예약어라 함수형으로 만든다
