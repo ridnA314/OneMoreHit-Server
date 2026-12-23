@@ -20,6 +20,9 @@ from schemas import (
     ItemData,
     LootyStatus,
     PlayerProgress,
+    PlayLog,
+    PlayLogConsent,
+    PlayRun,
     RefreshRequest,
     SessionResponse,
     SkillSpec,
@@ -161,3 +164,39 @@ def to_progress(rows: list[dict]) -> PlayerProgress:
     if not rows:
         raise ApiError(404, "PlayerNotFound")
     return PlayerProgress.model_validate(rows[0])
+
+
+# 로그인할 때 동의 여부와 이어서 적을 이번 회차의 기록을 함께 받는다
+@app.get("/players/{player_id}/play-log")
+async def get_play_log(player_id: UUID, token: Token, supabase: Supabase) -> PlayLog:
+    players = await supabase.select("players", {"id": f"eq.{player_id}"}, token)
+    if not players:
+        raise ApiError(404, "PlayerNotFound")
+
+    player = players[0]
+    runs = await supabase.select(
+        "play_runs", {"player_id": f"eq.{player_id}", "run_count": f"eq.{player['run_count']}"}, token
+    )
+    return PlayLog(
+        is_agreed=player["is_play_log_agreed"],
+        consent_version=player["play_log_consent_version"],
+        run=PlayRun.model_validate(runs[0]) if runs else None,
+    )
+
+
+# 동의하지 않는다고 답하면 DB의 트리거가 그동안의 기록을 지운다
+@app.put("/players/{player_id}/play-log/consent")
+async def save_play_log_consent(
+    player_id: UUID, consent: PlayLogConsent, token: Token, supabase: Supabase
+) -> PlayLogConsent:
+    values = {"is_play_log_agreed": consent.is_agreed, "play_log_consent_version": consent.version}
+    if not await supabase.update("players", {"id": f"eq.{player_id}"}, values, token):
+        raise ApiError(404, "PlayerNotFound")
+    return consent
+
+
+# 남의 id이거나 동의하지 않은 플레이어면 RLS가 막아 403이 된다
+@app.put("/players/{player_id}/play-log/run", status_code=204)
+async def save_play_run(player_id: UUID, run: PlayRun, token: Token, supabase: Supabase) -> None:
+    values = {**run.model_dump(), "player_id": str(player_id), "result": run.result.name}
+    await supabase.upsert("play_runs", "player_id,run_count", values, token)

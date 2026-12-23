@@ -68,6 +68,12 @@ class SkillType(IntEnum):
     SweepAttack = 15
 
 
+class PlayRunResult(IntEnum):
+    Playing = 0
+    GameOver = 1
+    GameClear = 2
+
+
 # "None"은 파이썬 예약어라 함수형으로 만든다
 UpgradeCombatEffect = IntEnum(
     "UpgradeCombatEffect",
@@ -154,6 +160,65 @@ class PlayerProgress(ApiModel):
     # 환생이 없는 예전 클라이언트는 아래 값을 보내지 않는다
     skills: list[SkillRecord] = Field(default=[], max_length=100)
     is_rebirthing: bool = False
+
+
+# ---- 플레이 기록 ----
+
+
+# 밸런스 조정에 쓸 플레이 기록을 제공할지에 대한 답
+class PlayLogConsent(ApiModel):
+    is_agreed: bool
+    # 답한 동의서의 버전
+    version: int = Field(ge=1, le=INT_MAX)
+
+
+class UpgradePurchase(ApiModel):
+    type: UpgradeType
+    stage: int = Field(ge=1, le=INT_MAX)
+    level: int = Field(ge=1, le=INT_MAX)
+    cost: int = Field(ge=0, le=BIGINT_MAX)
+    # 산 때의 파밍 시간(초)
+    time: float = Field(ge=0)
+
+
+# 어느 시점까지의 누적값
+class PlayRunSample(ApiModel):
+    time: float = Field(ge=0)
+    earned_gold: int = Field(ge=0, le=BIGINT_MAX)
+    clicks: int = Field(ge=0, le=BIGINT_MAX)
+    opened_bundles: int = Field(ge=0, le=INT_MAX)
+    sold_items: int = Field(ge=0, le=INT_MAX)
+
+
+# 한 회차의 기록. 필드의 뜻은 play_runs 테이블에 적혀 있다
+class PlayRun(ApiModel):
+    run_count: int = Field(ge=1, le=INT_MAX)
+    app_version: str = Field(max_length=32)
+    result: Annotated[PlayRunResult, by_name(PlayRunResult)]
+    recorded_from: float = Field(ge=0)
+    farming_time: float = Field(ge=0)
+    earned_gold: int = Field(ge=0, le=BIGINT_MAX)
+    clicks: int = Field(ge=0, le=BIGINT_MAX)
+    spawned_bundles: int = Field(ge=0, le=INT_MAX)
+    opened_bundles: int = Field(ge=0, le=INT_MAX)
+    sold_items: int = Field(ge=0, le=INT_MAX)
+    skills: list[SkillRecord] = Field(max_length=100)
+    purchases: list[UpgradePurchase] = Field(max_length=1000)
+    timeline: list[PlayRunSample] = Field(max_length=2000)
+    boss_tries: int = Field(ge=0, le=INT_MAX)
+    boss_time: float = Field(ge=0)
+    boss_health: float = Field(ge=0)
+    boss_max_health: float = Field(ge=0)
+    looty_health: float = Field(ge=0)
+    looty_max_health: float = Field(ge=0)
+
+
+class PlayLog(ApiModel):
+    is_agreed: bool
+    # 답한 동의서의 버전. 0이면 아직 답하지 않았다
+    consent_version: int
+    # 이번 회차의 기록. 아직 없으면 null
+    run: PlayRun | None
 
 
 # ---- 기획 데이터 ----

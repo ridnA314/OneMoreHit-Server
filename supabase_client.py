@@ -95,6 +95,20 @@ class SupabaseClient:
         )
         return self._rows(response)
 
+    async def upsert(self, table: str, key: str, values: dict, token: str) -> None:
+        response = await self._send(
+            "POST",
+            f"/rest/v1/{table}",
+            params={"on_conflict": key},
+            json=values,
+            headers={**self._bearer(token), "Prefer": "resolution=merge-duplicates,return=minimal"},
+        )
+        if response.status_code == 401:
+            raise ApiError(401, "SessionExpired")
+        if response.status_code == 403:
+            raise ApiError(403, "Forbidden")
+        response.raise_for_status()
+
     async def _auth(self, path: str, json: dict, params: dict | None = None) -> dict:
         response = await self._send("POST", path, json=json, params=params)
         if response.is_success:
