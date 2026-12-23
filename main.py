@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from schemas import (
     AccountResponse,
     BundleDropRate,
+    CodexReward,
     Credentials,
     GameData,
     ItemData,
@@ -93,15 +94,16 @@ async def log_out(token: Token, supabase: Supabase) -> None:
 
 @app.get("/game-data")
 async def get_game_data(supabase: Supabase) -> GameData:
-    settings, drop_rates, items, specs = await asyncio.gather(
+    settings, drop_rates, items, specs, codex_rewards = await asyncio.gather(
         supabase.select("game_settings"),
         supabase.select("bundle_drop_rates", {"order": "grade"}),
         supabase.select("items", {"order": "grade,id"}),
         supabase.select("upgrade_specs", {"order": "type,stage,level"}),
+        supabase.select("codex_rewards", {"order": "required_count"}),
     )
 
     # 비어 있는 기획 데이터로 게임이 시작되지 않게 한다
-    if not (settings and drop_rates and items and specs):
+    if not (settings and drop_rates and items and specs and codex_rewards):
         raise service_unavailable()
 
     return GameData(
@@ -114,6 +116,7 @@ async def get_game_data(supabase: Supabase) -> GameData:
         drop_rates=[BundleDropRate.model_validate(row) for row in drop_rates],
         items=[ItemData.model_validate(row) for row in items],
         specs=[UpgradeSpec.from_row(row) for row in specs],
+        codex_rewards=[CodexReward.model_validate(row) for row in codex_rewards],
     )
 
 
@@ -127,7 +130,9 @@ async def get_progress(player_id: UUID, token: Token, supabase: Supabase) -> Pla
 async def save_progress(
     player_id: UUID, progress: PlayerProgress, token: Token, supabase: Supabase
 ) -> PlayerProgress:
-    rows = await supabase.update("players", {"id": f"eq.{player_id}"}, progress.model_dump(), token)
+    # 요청에 없는 값은 저장된 값을 그대로 둔다
+    values = progress.model_dump(exclude_unset=True)
+    rows = await supabase.update("players", {"id": f"eq.{player_id}"}, values, token)
     return to_progress(rows)
 
 

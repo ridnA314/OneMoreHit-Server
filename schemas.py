@@ -89,6 +89,15 @@ class SessionResponse(ApiModel):
 # ---- 플레이어 진행도 ----
 
 
+# 한 번이라도 얻은 아이템 한 종류의 도감 기록. players.codex에 목록으로 저장한다
+class CodexRecord(ApiModel):
+    item_id: str = Field(max_length=64)
+    is_first_claimed: bool
+    # 이번 회차에 얻은 횟수와, 보상을 받은 가장 높은 횟수
+    count: int = Field(ge=0, le=INT_MAX)
+    claimed_count: int = Field(ge=0, le=INT_MAX)
+
+
 class PlayerProgress(ApiModel):
     gold: int = Field(ge=0, le=BIGINT_MAX)
     accumulated_gold: int = Field(ge=0, le=BIGINT_MAX)
@@ -98,6 +107,8 @@ class PlayerProgress(ApiModel):
     helmet_upgrades: int = Field(ge=0, le=INT_MAX)
     ring_upgrades: int = Field(ge=0, le=INT_MAX)
     amulet_upgrades: int = Field(ge=0, le=INT_MAX)
+    # 도감이 없는 예전 클라이언트는 이 값을 보내지 않는다
+    codex: list[CodexRecord] = Field(default=[], max_length=500)
 
 
 # ---- 기획 데이터 ----
@@ -117,6 +128,7 @@ class BundleDropRate(ApiModel):
 class ItemData(ApiModel):
     id: str
     name: str
+    description: str
     grade: Annotated[BundleGrade, by_name(BundleGrade)]
     price: int
 
@@ -154,9 +166,16 @@ class UpgradeSpec(ApiModel):
         )
 
 
+# required_count가 1이면 최초 획득 보상
+class CodexReward(ApiModel):
+    required_count: int
+    skill_point: int
+
+
 class GameData(ApiModel):
     max_tear_gauge: int
     looty: LootyStatus
     drop_rates: list[BundleDropRate]
     items: list[ItemData]
     specs: list[UpgradeSpec]
+    codex_rewards: list[CodexReward]
