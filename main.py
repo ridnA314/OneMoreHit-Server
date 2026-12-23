@@ -22,6 +22,7 @@ from schemas import (
     PlayerProgress,
     RefreshRequest,
     SessionResponse,
+    SkillSpec,
     UpgradeSpec,
 )
 from supabase_client import ApiError, SupabaseClient, service_unavailable
@@ -105,7 +106,7 @@ async def log_out(token: Token, supabase: Supabase) -> None:
 
 @app.get("/game-data")
 async def get_game_data(supabase: Supabase) -> GameData:
-    settings, drop_rates, items, specs, codex_rewards, boss, boss_patterns = await asyncio.gather(
+    settings, drop_rates, items, specs, codex_rewards, boss, boss_patterns, skill_specs = await asyncio.gather(
         supabase.select("game_settings"),
         supabase.select("bundle_drop_rates", {"order": "grade"}),
         supabase.select("items", {"order": "grade,id"}),
@@ -113,10 +114,12 @@ async def get_game_data(supabase: Supabase) -> GameData:
         supabase.select("codex_rewards", {"order": "required_count"}),
         supabase.select("boss_status"),
         supabase.select("boss_patterns", {"order": "pattern"}),
+        supabase.select("skill_specs", {"order": "type,level"}),
     )
 
     # 비어 있는 기획 데이터로 게임이 시작되지 않게 한다
-    if not (settings and drop_rates and items and specs and codex_rewards and boss and boss_patterns):
+    tables = (settings, drop_rates, items, specs, codex_rewards, boss, boss_patterns, skill_specs)
+    if not all(tables):
         raise service_unavailable()
 
     return GameData(
@@ -134,6 +137,7 @@ async def get_game_data(supabase: Supabase) -> GameData:
         codex_rewards=[CodexReward.model_validate(row) for row in codex_rewards],
         boss=BossStatus.model_validate(boss[0]),
         boss_patterns=[BossPattern.model_validate(row) for row in boss_patterns],
+        skill_specs=[SkillSpec.model_validate(row) for row in skill_specs],
     )
 
 

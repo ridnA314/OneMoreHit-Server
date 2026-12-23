@@ -48,6 +48,25 @@ class BossPatternType(IntEnum):
     Breaker = 3
 
 
+# players.skills에 숫자로 저장하므로 새 스킬은 맨 뒤에만 추가한다
+class SkillType(IntEnum):
+    MaxHealth = 0
+    AttackPower = 1
+    HolyAttack = 2
+    Revive = 3
+    FairyCount = 4
+    FairySpeed = 5
+    SweepOpen = 6
+    AutoOpen = 7
+    SweepSell = 8
+    AutoSell = 9
+    ItemValue = 10
+    StartGold = 11
+    GlitchBundle = 12
+    HolyBundle = 13
+    FarmingTime = 14
+
+
 # "None"은 파이썬 예약어라 함수형으로 만든다
 UpgradeCombatEffect = IntEnum(
     "UpgradeCombatEffect",
@@ -107,6 +126,12 @@ class CodexRecord(ApiModel):
     claimed_count: int = Field(ge=0, le=INT_MAX)
 
 
+# 배운 스킬 하나. players.skills에 목록으로 저장한다
+class SkillRecord(ApiModel):
+    type: SkillType
+    level: int = Field(ge=1, le=INT_MAX)
+
+
 class PlayerProgress(ApiModel):
     gold: int = Field(ge=0, le=BIGINT_MAX)
     accumulated_gold: int = Field(ge=0, le=BIGINT_MAX)
@@ -125,6 +150,9 @@ class PlayerProgress(ApiModel):
     total_clicks: int = Field(default=0, ge=0, le=BIGINT_MAX)
     # 용사의 망토가 없는 예전 클라이언트는 이 값을 보내지 않는다
     cape_upgrades: int = Field(default=0, ge=0, le=INT_MAX)
+    # 환생이 없는 예전 클라이언트는 아래 값을 보내지 않는다
+    skills: list[SkillRecord] = Field(default=[], max_length=100)
+    is_rebirthing: bool = False
 
 
 # ---- 기획 데이터 ----
@@ -188,6 +216,14 @@ class CodexReward(ApiModel):
     skill_point: int
 
 
+# value는 그 레벨의 총 수치다
+class SkillSpec(ApiModel):
+    type: Annotated[SkillType, by_name(SkillType)]
+    level: int
+    cost: int
+    value: float
+
+
 class BossStatus(ApiModel):
     max_health: float
     attack_power: float
@@ -217,3 +253,4 @@ class GameData(ApiModel):
     codex_rewards: list[CodexReward]
     boss: BossStatus
     boss_patterns: list[BossPattern]
+    skill_specs: list[SkillSpec]
