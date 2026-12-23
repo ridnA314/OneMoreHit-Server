@@ -30,6 +30,7 @@ class UpgradeType(IntEnum):
     Helmet = 1
     Ring = 2
     Amulet = 3
+    Cape = 4
 
 
 class UpgradeEffect(IntEnum):
@@ -37,6 +38,7 @@ class UpgradeEffect(IntEnum):
     ItemValue = 1
     BundleWeight = 2
     BundleCount = 3
+    ItemCount = 4
 
 
 class BossPatternType(IntEnum):
@@ -121,6 +123,8 @@ class PlayerProgress(ApiModel):
     run_time: float = Field(default=0, ge=0)
     total_upgrades: int = Field(default=0, ge=0, le=INT_MAX)
     total_clicks: int = Field(default=0, ge=0, le=BIGINT_MAX)
+    # 용사의 망토가 없는 예전 클라이언트는 이 값을 보내지 않는다
+    cape_upgrades: int = Field(default=0, ge=0, le=INT_MAX)
 
 
 # ---- 기획 데이터 ----
