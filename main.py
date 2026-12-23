@@ -1,4 +1,137 @@
-from fastapi import FastAPI
+import asyncio
+from contextlib import asynccontextmanager
+from typing import Annotated
+from uuid import UUID
 
-app = FastAPI()
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from schemas import (
+    AccountResponse,
+    BundleDropRate,
+    Credentials,
+    GameData,
+    ItemData,
+    LootyStatus,
+    PlayerProgress,
+    RefreshRequest,
+    SessionResponse,
+    UpgradeSpec,
+)
+from supabase_client import ApiError, SupabaseClient, service_unavailable
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.supabase = SupabaseClient()
+    yield
+    await app.state.supabase.close()
+
+
+app = FastAPI(title="OneMoreHit", lifespan=lifespan)
+
+
+@app.exception_handler(ApiError)
+async def handle_api_error(_: Request, error: ApiError) -> JSONResponse:
+    return JSONResponse({"Code": error.code}, error.status)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
+    # 기본 응답은 비밀번호 같은 입력값을 되돌려 보내므로 위치와 이유만 남긴다
+    details = [{"Field": ".".join(map(str, e["loc"])), "Message": e["msg"]} for e in error.errors()]
+    return JSONResponse({"Code": "InvalidRequest", "Details": details}, 422)
+
+
+def get_supabase(request: Request) -> SupabaseClient:
+    return request.app.state.supabase
+
+
+def get_token(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))],
+) -> str:
+    if credentials is None:
+        raise ApiError(401, "SessionExpired")
+    return credentials.credentials
+
+
+Supabase = Annotated[SupabaseClient, Depends(get_supabase)]
+Token = Annotated[str, Depends(get_token)]
+
+
+def to_session(body: dict) -> SessionResponse:
+    return SessionResponse(
+        id=body["user"]["id"],
+        email=body["user"]["email"],
+        access_token=body["access_token"],
+        refresh_token=body["refresh_token"],
+    )
+
+
+@app.post("/auth/register", status_code=201)
+async def register(credentials: Credentials, supabase: Supabase) -> AccountResponse:
+    user = await supabase.sign_up(credentials.email, credentials.password)
+    return AccountResponse(id=user["id"], email=user["email"])
+
+
+@app.post("/auth/login")
+async def log_in(credentials: Credentials, supabase: Supabase) -> SessionResponse:
+    return to_session(await supabase.sign_in(credentials.email, credentials.password))
+
+
+@app.post("/auth/refresh")
+async def refresh(body: RefreshRequest, supabase: Supabase) -> SessionResponse:
+    return to_session(await supabase.refresh(body.refresh_token))
+
+
+@app.post("/auth/logout", status_code=204)
+async def log_out(token: Token, supabase: Supabase) -> None:
+    await supabase.sign_out(token)
+
+
+@app.get("/game-data")
+async def get_game_data(supabase: Supabase) -> GameData:
+    settings, drop_rates, items, specs = await asyncio.gather(
+        supabase.select("game_settings"),
+        supabase.select("bundle_drop_rates", {"order": "grade"}),
+        supabase.select("items", {"order": "grade,id"}),
+        supabase.select("upgrade_specs", {"order": "type,stage,level"}),
+    )
+
+    # 비어 있는 기획 데이터로 게임이 시작되지 않게 한다
+    if not (settings and drop_rates and items and specs):
+        raise service_unavailable()
+
+    return GameData(
+        max_tear_gauge=settings[0]["max_tear_gauge"],
+        looty=LootyStatus(
+            max_health=settings[0]["looty_max_health"],
+            attack_power=settings[0]["looty_attack_power"],
+            move_speed=settings[0]["looty_move_speed"],
+        ),
+        drop_rates=[BundleDropRate.model_validate(row) for row in drop_rates],
+        items=[ItemData.model_validate(row) for row in items],
+        specs=[UpgradeSpec.from_row(row) for row in specs],
+    )
+
+
+# 남의 id를 넣으면 RLS에 걸려 행이 나오지 않으므로 없는 플레이어와 똑같이 404가 된다
+@app.get("/players/{player_id}/progress")
+async def get_progress(player_id: UUID, token: Token, supabase: Supabase) -> PlayerProgress:
+    return to_progress(await supabase.select("players", {"id": f"eq.{player_id}"}, token))
+
+
+@app.put("/players/{player_id}/progress")
+async def save_progress(
+    player_id: UUID, progress: PlayerProgress, token: Token, supabase: Supabase
+) -> PlayerProgress:
+    rows = await supabase.update("players", {"id": f"eq.{player_id}"}, progress.model_dump(), token)
+    return to_progress(rows)
+
+
+def to_progress(rows: list[dict]) -> PlayerProgress:
+    if not rows:
+        raise ApiError(404, "PlayerNotFound")
+    return PlayerProgress.model_validate(rows[0])
