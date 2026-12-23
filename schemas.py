@@ -1,0 +1,162 @@
+"""Unity와 주고받는 데이터. 필드 이름은 Unity의 JsonUtility에 맞춰 PascalCase로 나간다."""
+
+from enum import IntEnum
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic.alias_generators import to_pascal
+
+BIGINT_MAX = 2**63 - 1
+INT_MAX = 2**31 - 1
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(alias_generator=to_pascal, populate_by_name=True, allow_inf_nan=False)
+
+
+# DB에는 이름으로 저장하고, Unity에는 enum 순서대로 숫자로 보낸다.
+# 순서는 Unity의 같은 이름 enum과 맞춘다
+class BundleGrade(IntEnum):
+    Common = 0
+    Rare = 1
+    Epic = 2
+    Legendary = 3
+    Mythic = 4
+
+
+class UpgradeType(IntEnum):
+    Weapon = 0
+    Helmet = 1
+    Ring = 2
+    Amulet = 3
+
+
+class UpgradeEffect(IntEnum):
+    TearGaugeReduction = 0
+    ItemValue = 1
+    BundleWeight = 2
+    BundleCount = 3
+
+
+# "None"은 파이썬 예약어라 함수형으로 만든다
+UpgradeCombatEffect = IntEnum(
+    "UpgradeCombatEffect",
+    [
+        "None",
+        "Damage",
+        "MaxHealth",
+        "DamageReduction",
+        "HeadbuttDamage",
+        "HeadbuttKnockback",
+        "MoveSpeed",
+        "CriticalChance",
+        "CriticalDamage",
+        "HealthRegen",
+    ],
+    start=0,
+)
+
+
+def by_name(enum: type[IntEnum]) -> BeforeValidator:
+    return BeforeValidator(lambda value: enum[value] if isinstance(value, str) else value)
+
+
+# ---- 계정 ----
+
+
+class Credentials(ApiModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+
+
+class RefreshRequest(ApiModel):
+    refresh_token: str
+
+
+class AccountResponse(ApiModel):
+    id: UUID
+    email: str
+
+
+class SessionResponse(ApiModel):
+    id: UUID
+    email: str
+    access_token: str
+    refresh_token: str
+
+
+# ---- 플레이어 진행도 ----
+
+
+class PlayerProgress(ApiModel):
+    gold: int = Field(ge=0, le=BIGINT_MAX)
+    accumulated_gold: int = Field(ge=0, le=BIGINT_MAX)
+    play_time: float = Field(ge=0)
+    skill_point: int = Field(ge=0, le=INT_MAX)
+    weapon_upgrades: int = Field(ge=0, le=INT_MAX)
+    helmet_upgrades: int = Field(ge=0, le=INT_MAX)
+    ring_upgrades: int = Field(ge=0, le=INT_MAX)
+    amulet_upgrades: int = Field(ge=0, le=INT_MAX)
+
+
+# ---- 기획 데이터 ----
+
+
+class LootyStatus(ApiModel):
+    max_health: float
+    attack_power: float
+    move_speed: float
+
+
+class BundleDropRate(ApiModel):
+    grade: Annotated[BundleGrade, by_name(BundleGrade)]
+    weight: int
+
+
+class ItemData(ApiModel):
+    id: str
+    name: str
+    grade: Annotated[BundleGrade, by_name(BundleGrade)]
+    price: int
+
+
+class UpgradeCondition(ApiModel):
+    type: Annotated[UpgradeType, by_name(UpgradeType)] = UpgradeType.Weapon
+    # 0이면 조건이 없다
+    stage: int = 0
+    level: int = 0
+
+
+class UpgradeSpec(ApiModel):
+    type: Annotated[UpgradeType, by_name(UpgradeType)]
+    stage: int
+    level: int
+    cost: int
+    unlock_condition: UpgradeCondition
+    effect: Annotated[UpgradeEffect, by_name(UpgradeEffect)]
+    grade: Annotated[BundleGrade, by_name(BundleGrade)]
+    value: float
+    combat_effect: Annotated[UpgradeCombatEffect, by_name(UpgradeCombatEffect)]
+    combat_value: float
+
+    @classmethod
+    def from_row(cls, row: dict) -> UpgradeSpec:
+        condition = UpgradeCondition()
+        if row["unlock_type"] is not None:
+            condition = UpgradeCondition(
+                type=row["unlock_type"], stage=row["unlock_stage"], level=row["unlock_level"]
+            )
+
+        # Unity 쪽 Grade는 null을 못 담으므로, 등급을 쓰지 않는 효과는 첫 등급으로 채운다
+        return cls.model_validate(
+            {**row, "unlock_condition": condition, "grade": row["grade"] or BundleGrade.Common}
+        )
+
+
+class GameData(ApiModel):
+    max_tear_gauge: int
+    looty: LootyStatus
+    drop_rates: list[BundleDropRate]
+    items: list[ItemData]
+    specs: list[UpgradeSpec]

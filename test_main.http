@@ -1,11 +1,30 @@
-# Test your FastAPI endpoints
+# 로그인 응답의 Id와 AccessToken을 아래에 넣고 쓴다
+@host = http://127.0.0.1:8000
+@playerId = 00000000-0000-0000-0000-000000000000
+@token = access-token
 
-GET http://127.0.0.1:8000/
-Accept: application/json
+### 기획 데이터
+GET {{host}}/game-data
 
-###
+### 가입
+POST {{host}}/auth/register
+Content-Type: application/json
 
-GET http://127.0.0.1:8000/hello/User
-Accept: application/json
+{"Email": "player@example.com", "Password": "password1"}
 
-###
+### 로그인
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{"Email": "player@example.com", "Password": "password1"}
+
+### 진행도 읽기
+GET {{host}}/players/{{playerId}}/progress
+Authorization: Bearer {{token}}
+
+### 진행도 저장
+PUT {{host}}/players/{{playerId}}/progress
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"Gold": 100, "AccumulatedGold": 250, "PlayTime": 60.5, "SkillPoint": 0, "WeaponUpgrades": 0, "HelmetUpgrades": 1, "RingUpgrades": 0, "AmuletUpgrades": 0}

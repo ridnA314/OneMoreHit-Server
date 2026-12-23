@@ -1,0 +1,92 @@
+-- Unity의 ScriptableObject와 GameScene에 있던 값을 그대로 옮긴 초기 기획 데이터
+
+insert into public.game_settings (max_tear_gauge, looty_max_health, looty_attack_power, looty_move_speed)
+values (40, 100, 1, 3.5);
+
+insert into public.bundle_drop_rates (grade, weight)
+values
+    ('Common', 50000),
+    ('Rare', 10000),
+    ('Epic', 2000),
+    ('Legendary', 200),
+    ('Mythic', 10);
+
+insert into public.upgrade_specs
+    (type, stage, level, cost, unlock_type, unlock_stage, unlock_level, effect, grade, value, combat_effect, combat_value)
+values
+    ('Weapon', 1, 1, 400, 'Helmet', 1, 5, 'TearGaugeReduction', null, 5, 'Damage', 0.2),
+    ('Weapon', 2, 2, 1000, 'Helmet', 2, 3, 'TearGaugeReduction', null, 5, 'Damage', 0.2),
+    ('Weapon', 3, 3, 6000, 'Helmet', 3, 2, 'TearGaugeReduction', null, 5, 'Damage', 0.2),
+    ('Weapon', 4, 4, 40000, 'Helmet', 4, 1, 'TearGaugeReduction', null, 5, 'Damage', 0.2),
+    ('Weapon', 5, 5, 200000, 'Helmet', 4, 5, 'TearGaugeReduction', null, 5, 'Damage', 0.2),
+    ('Weapon', 6, 6, 2000000, 'Helmet', 5, 5, 'TearGaugeReduction', null, 5, 'Damage', 0.2),
+    ('Helmet', 1, 1, 40, null, null, null, 'ItemValue', 'Common', 0.1, 'MaxHealth', 0.05),
+    ('Helmet', 1, 2, 60, null, null, null, 'ItemValue', 'Common', 0.1, 'MaxHealth', 0.05),
+    ('Helmet', 1, 3, 90, null, null, null, 'ItemValue', 'Common', 0.1, 'MaxHealth', 0.05),
+    ('Helmet', 1, 4, 150, null, null, null, 'ItemValue', 'Common', 0.1, 'MaxHealth', 0.1),
+    ('Helmet', 1, 5, 200, null, null, null, 'ItemValue', 'Common', 0.1, 'MaxHealth', 0.1),
+    ('Helmet', 2, 1, 400, null, null, null, 'ItemValue', 'Rare', 0.1, 'MaxHealth', 0.1),
+    ('Helmet', 2, 2, 600, null, null, null, 'ItemValue', 'Rare', 0.1, 'MaxHealth', 0.15),
+    ('Helmet', 2, 3, 900, null, null, null, 'ItemValue', 'Rare', 0.1, 'MaxHealth', 0.15),
+    ('Helmet', 2, 4, 1300, null, null, null, 'ItemValue', 'Rare', 0.1, 'MaxHealth', 0.15),
+    ('Helmet', 2, 5, 1900, null, null, null, 'ItemValue', 'Rare', 0.1, 'MaxHealth', 0.2),
+    ('Helmet', 3, 1, 3800, null, null, null, 'ItemValue', 'Epic', 0.1, 'MaxHealth', 0.2),
+    ('Helmet', 3, 2, 5700, null, null, null, 'ItemValue', 'Epic', 0.1, 'MaxHealth', 0.2),
+    ('Helmet', 3, 3, 8500, null, null, null, 'ItemValue', 'Epic', 0.1, 'DamageReduction', 0.03),
+    ('Helmet', 3, 4, 12000, null, null, null, 'ItemValue', 'Epic', 0.1, 'DamageReduction', 0.03),
+    ('Helmet', 3, 5, 18000, null, null, null, 'ItemValue', 'Epic', 0.1, 'DamageReduction', 0.05),
+    ('Helmet', 4, 1, 35000, null, null, null, 'ItemValue', 'Legendary', 0.1, 'DamageReduction', 0.05),
+    ('Helmet', 4, 2, 52000, null, null, null, 'ItemValue', 'Legendary', 0.1, 'HeadbuttDamage', 0.2),
+    ('Helmet', 4, 3, 78000, null, null, null, 'ItemValue', 'Legendary', 0.1, 'HeadbuttDamage', 0.3),
+    ('Helmet', 4, 4, 120000, null, null, null, 'ItemValue', 'Legendary', 0.1, 'HeadbuttKnockback', 0.2),
+    ('Helmet', 4, 5, 180000, null, null, null, 'ItemValue', 'Legendary', 0.1, 'HeadbuttKnockback', 0.3),
+    ('Helmet', 5, 1, 350000, null, null, null, 'ItemValue', 'Mythic', 0.1, 'DamageReduction', 0.07),
+    ('Helmet', 5, 2, 520000, null, null, null, 'ItemValue', 'Mythic', 0.1, 'DamageReduction', 0.07),
+    ('Helmet', 5, 3, 780000, null, null, null, 'ItemValue', 'Mythic', 0.1, 'HeadbuttKnockback', 0.5),
+    ('Helmet', 5, 4, 1200000, null, null, null, 'ItemValue', 'Mythic', 0.1, 'HeadbuttDamage', 0.5),
+    ('Helmet', 5, 5, 1800000, null, null, null, 'ItemValue', 'Mythic', 0.1, 'DamageReduction', 0.1),
+    ('Ring', 1, 1, 100, null, null, null, 'BundleWeight', 'Rare', 0.3, 'MoveSpeed', 0.05),
+    ('Ring', 1, 2, 180, null, null, null, 'BundleWeight', 'Rare', 0.3, 'MoveSpeed', 0.05),
+    ('Ring', 1, 3, 300, null, null, null, 'BundleWeight', 'Rare', 0.3, 'MoveSpeed', 0.1),
+    ('Ring', 1, 4, 600, null, null, null, 'BundleWeight', 'Rare', 0.3, 'CriticalChance', 0.02),
+    ('Ring', 1, 5, 1000, null, null, null, 'BundleWeight', 'Rare', 0.3, 'CriticalChance', 0.02),
+    ('Ring', 2, 1, 1500, null, null, null, 'BundleWeight', 'Epic', 0.3, 'CriticalChance', 0.02),
+    ('Ring', 2, 2, 2700, null, null, null, 'BundleWeight', 'Epic', 0.3, 'CriticalDamage', 0.1),
+    ('Ring', 2, 3, 4800, null, null, null, 'BundleWeight', 'Epic', 0.3, 'CriticalDamage', 0.1),
+    ('Ring', 2, 4, 8600, null, null, null, 'BundleWeight', 'Epic', 0.3, 'CriticalDamage', 0.1),
+    ('Ring', 2, 5, 15000, null, null, null, 'BundleWeight', 'Epic', 0.3, 'CriticalDamage', 0.1),
+    ('Ring', 3, 1, 22000, null, null, null, 'BundleWeight', 'Legendary', 0.3, 'MoveSpeed', 0.1),
+    ('Ring', 3, 2, 40000, null, null, null, 'BundleWeight', 'Legendary', 0.3, 'MoveSpeed', 0.15),
+    ('Ring', 3, 3, 72000, null, null, null, 'BundleWeight', 'Legendary', 0.3, 'MoveSpeed', 0.15),
+    ('Ring', 3, 4, 130000, null, null, null, 'BundleWeight', 'Legendary', 0.3, 'CriticalChance', 0.03),
+    ('Ring', 3, 5, 230000, null, null, null, 'BundleWeight', 'Legendary', 0.3, 'CriticalChance', 0.03),
+    ('Ring', 4, 1, 410000, null, null, null, 'BundleWeight', 'Mythic', 0.3, 'CriticalChance', 0.03),
+    ('Ring', 4, 2, 740000, null, null, null, 'BundleWeight', 'Mythic', 0.3, 'CriticalDamage', 0.15),
+    ('Ring', 4, 3, 1300000, null, null, null, 'BundleWeight', 'Mythic', 0.3, 'CriticalDamage', 0.15),
+    ('Ring', 4, 4, 2300000, null, null, null, 'BundleWeight', 'Mythic', 0.3, 'CriticalDamage', 0.15),
+    ('Ring', 4, 5, 4100000, null, null, null, 'BundleWeight', 'Mythic', 0.3, 'CriticalDamage', 0.15),
+    ('Amulet', 1, 1, 20000, 'Ring', 2, 5, 'BundleCount', null, 1, 'HealthRegen', 3),
+    ('Amulet', 1, 2, 450000, 'Ring', 4, 1, 'BundleCount', null, 1, 'HealthRegen', 7);
+
+insert into public.items (id, name, grade, price)
+values
+    ('crayon', '반쯤 쓴 몽당크레용', 'Common', 6),
+    ('ugly_doll', '못생긴 인형', 'Common', 6),
+    ('broken_helmet', '망가진 투구', 'Common', 6),
+    ('worn_cloak', '해진 망토', 'Common', 6),
+    ('bakery_coupon', '마왕성 제과점 쿠폰', 'Rare', 24),
+    ('mended_doll', '수선된 인형', 'Rare', 24),
+    ('iron_helmet', '철제 투구', 'Rare', 24),
+    ('silk_cloak', '비단 망토', 'Rare', 24),
+    ('royal_gold_button', '왕가의 금단추', 'Epic', 120),
+    ('golden_doll', '황금 인형', 'Epic', 120),
+    ('golden_helmet', '황금 투구', 'Epic', 120),
+    ('golden_cloak', '황금 망토', 'Epic', 120),
+    ('forgotten_crown', '잊혀진 왕관', 'Legendary', 1000),
+    ('ancient_coin', '고대 화폐', 'Legendary', 1000),
+    ('ancient_bow', '고대 활', 'Legendary', 1000),
+    ('flower_shoes', '꽃신', 'Legendary', 1000),
+    ('fallen_lightning', '신이 떨어트린 벼락', 'Mythic', 15000),
+    ('phoenix_feather', '봉황의 깃털', 'Mythic', 15000),
+    ('mythic_sword', '신화 속 검', 'Mythic', 15000),
+    ('red_cradle', '붉은 색 요람', 'Mythic', 15000);
