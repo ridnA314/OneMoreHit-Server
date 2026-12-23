@@ -11,6 +11,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from schemas import (
     AccountResponse,
+    BossPattern,
+    BossStatus,
     BundleDropRate,
     CodexReward,
     Credentials,
@@ -103,20 +105,24 @@ async def log_out(token: Token, supabase: Supabase) -> None:
 
 @app.get("/game-data")
 async def get_game_data(supabase: Supabase) -> GameData:
-    settings, drop_rates, items, specs, codex_rewards = await asyncio.gather(
+    settings, drop_rates, items, specs, codex_rewards, boss, boss_patterns = await asyncio.gather(
         supabase.select("game_settings"),
         supabase.select("bundle_drop_rates", {"order": "grade"}),
         supabase.select("items", {"order": "grade,id"}),
         supabase.select("upgrade_specs", {"order": "type,stage,level"}),
         supabase.select("codex_rewards", {"order": "required_count"}),
+        supabase.select("boss_status"),
+        supabase.select("boss_patterns", {"order": "pattern"}),
     )
 
     # 비어 있는 기획 데이터로 게임이 시작되지 않게 한다
-    if not (settings and drop_rates and items and specs and codex_rewards):
+    if not (settings and drop_rates and items and specs and codex_rewards and boss and boss_patterns):
         raise service_unavailable()
 
     return GameData(
         max_tear_gauge=settings[0]["max_tear_gauge"],
+        farming_time_limit=settings[0]["farming_time_limit"],
+        boss_time_limit=settings[0]["boss_time_limit"],
         looty=LootyStatus(
             max_health=settings[0]["looty_max_health"],
             attack_power=settings[0]["looty_attack_power"],
@@ -126,6 +132,8 @@ async def get_game_data(supabase: Supabase) -> GameData:
         items=[ItemData.model_validate(row) for row in items],
         specs=[UpgradeSpec.from_row(row) for row in specs],
         codex_rewards=[CodexReward.model_validate(row) for row in codex_rewards],
+        boss=BossStatus.model_validate(boss[0]),
+        boss_patterns=[BossPattern.model_validate(row) for row in boss_patterns],
     )
 
 

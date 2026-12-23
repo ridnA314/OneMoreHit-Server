@@ -27,4 +27,4 @@ PUT {{host}}/players/{{playerId}}/progress
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{"Gold": 100, "AccumulatedGold": 250, "PlayTime": 60.5, "SkillPoint": 0, "WeaponUpgrades": 0, "HelmetUpgrades": 1, "RingUpgrades": 0, "AmuletUpgrades": 0}
+{"Gold": 100, "AccumulatedGold": 250, "PlayTime": 60.5, "SkillPoint": 0, "WeaponUpgrades": 0, "HelmetUpgrades": 1, "RingUpgrades": 0, "AmuletUpgrades": 0, "RunCount": 1, "RunTime": 60.5, "TotalUpgrades": 1, "TotalClicks": 180}

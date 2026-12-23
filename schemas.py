@@ -39,6 +39,13 @@ class UpgradeEffect(IntEnum):
     BundleCount = 3
 
 
+class BossPatternType(IntEnum):
+    Attack = 0
+    Stomp = 1
+    MeteorFall = 2
+    Breaker = 3
+
+
 # "None"은 파이썬 예약어라 함수형으로 만든다
 UpgradeCombatEffect = IntEnum(
     "UpgradeCombatEffect",
@@ -109,6 +116,11 @@ class PlayerProgress(ApiModel):
     amulet_upgrades: int = Field(ge=0, le=INT_MAX)
     # 도감이 없는 예전 클라이언트는 이 값을 보내지 않는다
     codex: list[CodexRecord] = Field(default=[], max_length=500)
+    # 마왕전이 없는 예전 클라이언트는 아래 값을 보내지 않는다
+    run_count: int = Field(default=1, ge=1, le=INT_MAX)
+    run_time: float = Field(default=0, ge=0)
+    total_upgrades: int = Field(default=0, ge=0, le=INT_MAX)
+    total_clicks: int = Field(default=0, ge=0, le=BIGINT_MAX)
 
 
 # ---- 기획 데이터 ----
@@ -172,10 +184,32 @@ class CodexReward(ApiModel):
     skill_point: int
 
 
+class BossStatus(ApiModel):
+    max_health: float
+    attack_power: float
+    move_speed: float
+    action_interval: float
+
+
+class BossPattern(ApiModel):
+    pattern: Annotated[BossPatternType, by_name(BossPatternType)]
+    damage_multiplier: float
+    min_range: float
+    max_range: float
+    hit_range: float
+    windup: float
+    cooldown: float
+    weight: int
+
+
 class GameData(ApiModel):
     max_tear_gauge: int
+    farming_time_limit: float
+    boss_time_limit: float
     looty: LootyStatus
     drop_rates: list[BundleDropRate]
     items: list[ItemData]
     specs: list[UpgradeSpec]
     codex_rewards: list[CodexReward]
+    boss: BossStatus
+    boss_patterns: list[BossPattern]
