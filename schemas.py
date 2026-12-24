@@ -48,6 +48,7 @@ class BossPatternType(IntEnum):
     Breaker = 3
     Nova = 4
     ShockWave = 5
+    RetreatShot = 6
 
 
 # players.skills에 숫자로 저장하므로 새 스킬은 맨 뒤에만 추가한다
@@ -339,6 +340,7 @@ class BossPattern(ApiModel):
     health_threshold: float
     break_hits: int
     groggy_duration: float
+    close_duration: float
 
 
 # 한 상황에 행이 여럿이면 Unity가 그중 하나를 무작위로 고른다
