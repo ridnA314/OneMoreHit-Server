@@ -160,6 +160,12 @@ async def save_progress(
     return to_progress(rows)
 
 
+# 진행도와 플레이 기록을 지우고 처음부터 다시 한다. 계정과 플레이 기록 동의, 조작 안내를 본 기록은 남는다
+@app.post("/players/{player_id}/restart")
+async def restart(player_id: UUID, token: Token, supabase: Supabase) -> PlayerProgress:
+    return to_progress(await supabase.rpc("restart_player", {"target_id": str(player_id)}, token))
+
+
 def to_progress(rows: list[dict]) -> PlayerProgress:
     if not rows:
         raise ApiError(404, "PlayerNotFound")

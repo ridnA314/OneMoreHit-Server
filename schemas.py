@@ -160,6 +160,8 @@ class PlayerProgress(ApiModel):
     # 환생이 없는 예전 클라이언트는 아래 값을 보내지 않는다
     skills: list[SkillRecord] = Field(default=[], max_length=100)
     is_rebirthing: bool = False
+    # 조작 안내가 없는 예전 클라이언트는 이 값을 보내지 않는다
+    is_guide_seen: bool = False
 
 
 # ---- 플레이 기록 ----
