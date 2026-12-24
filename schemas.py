@@ -69,6 +69,32 @@ class SkillType(IntEnum):
     SweepAttack = 15
 
 
+# 대장장이 리벳이 말하는 상황
+class RivetSituation(IntEnum):
+    GreetAffordable = 0
+    GreetPoor = 1
+    Purchased = 2
+    Completed = 3
+    AllCompleted = 4
+    NotEnoughGold = 5
+    Tapped = 6
+    Locked = 7
+
+
+# 환생 화면의 여신이 말하는 상황
+class GoddessSituation(IntEnum):
+    GreetAffordable = 0
+    GreetPoor = 1
+    Learned = 2
+    Upgraded = 3
+    Completed = 4
+    AllCompleted = 5
+    NotEnoughPoint = 6
+    Locked = 7
+    Reset = 8
+    Tapped = 9
+
+
 class PlayRunResult(IntEnum):
     Playing = 0
     GameOver = 1
@@ -312,6 +338,17 @@ class BossPattern(ApiModel):
     health_threshold: float
 
 
+# 한 상황에 행이 여럿이면 Unity가 그중 하나를 무작위로 고른다
+class RivetSpeech(ApiModel):
+    situation: Annotated[RivetSituation, by_name(RivetSituation)]
+    line: str
+
+
+class GoddessSpeech(ApiModel):
+    situation: Annotated[GoddessSituation, by_name(GoddessSituation)]
+    line: str
+
+
 class GameData(ApiModel):
     max_tear_gauge: int
     farming_time_limit: float
@@ -324,3 +361,5 @@ class GameData(ApiModel):
     boss: BossStatus
     boss_patterns: list[BossPattern]
     skill_specs: list[SkillSpec]
+    rivet_speeches: list[RivetSpeech]
+    goddess_speeches: list[GoddessSpeech]

@@ -17,6 +17,7 @@ from schemas import (
     CodexReward,
     Credentials,
     GameData,
+    GoddessSpeech,
     ItemData,
     LootyStatus,
     PlayerProgress,
@@ -24,6 +25,7 @@ from schemas import (
     PlayLogConsent,
     PlayRun,
     RefreshRequest,
+    RivetSpeech,
     SessionResponse,
     SkillSpec,
     UpgradeSpec,
@@ -109,7 +111,18 @@ async def log_out(token: Token, supabase: Supabase) -> None:
 
 @app.get("/game-data")
 async def get_game_data(supabase: Supabase) -> GameData:
-    settings, drop_rates, items, specs, codex_rewards, boss, boss_patterns, skill_specs = await asyncio.gather(
+    (
+        settings,
+        drop_rates,
+        items,
+        specs,
+        codex_rewards,
+        boss,
+        boss_patterns,
+        skill_specs,
+        rivet_speeches,
+        goddess_speeches,
+    ) = await asyncio.gather(
         supabase.select("game_settings"),
         supabase.select("bundle_drop_rates", {"order": "grade"}),
         supabase.select("items", {"order": "grade,id"}),
@@ -118,9 +131,11 @@ async def get_game_data(supabase: Supabase) -> GameData:
         supabase.select("boss_status"),
         supabase.select("boss_patterns", {"order": "pattern"}),
         supabase.select("skill_specs", {"order": "type,level"}),
+        supabase.select("rivet_speeches", {"order": "situation,id"}),
+        supabase.select("goddess_speeches", {"order": "situation,id"}),
     )
 
-    # 비어 있는 기획 데이터로 게임이 시작되지 않게 한다
+    # 비어 있는 기획 데이터로 게임이 시작되지 않게 한다. 대사는 비어 있어도 게임을 할 수 있어 검사하지 않는다
     tables = (settings, drop_rates, items, specs, codex_rewards, boss, boss_patterns, skill_specs)
     if not all(tables):
         raise service_unavailable()
@@ -141,6 +156,8 @@ async def get_game_data(supabase: Supabase) -> GameData:
         boss=BossStatus.model_validate(boss[0]),
         boss_patterns=[BossPattern.model_validate(row) for row in boss_patterns],
         skill_specs=[SkillSpec.model_validate(row) for row in skill_specs],
+        rivet_speeches=[RivetSpeech.model_validate(row) for row in rivet_speeches],
+        goddess_speeches=[GoddessSpeech.model_validate(row) for row in goddess_speeches],
     )
 
 
